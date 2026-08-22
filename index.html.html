@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SusCheck — Sebelum percaya, cek dulu.</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          cream: '#FAF6EF',
+          ink: '#11142A',
+          inkfaint: '#585C74',
+          blue: '#2E5CFF',
+          lime: '#69C24D',
+          coral: '#FF5A48',
+          yolk: '#FFC94A',
+          line: '#E4DFD3',
+        },
+        fontFamily: {
+          display: ['"Plus Jakarta Sans"', 'sans-serif'],
+          mono: ['"Space Mono"', 'monospace'],
+        },
+        borderRadius: {
+          xl2: '1.75rem',
+        },
+      },
+    },
+  };
+</script>
+
+<!-- Lucide icons -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+<style>
+  :root { scroll-behavior: smooth; }
+  * { -webkit-tap-highlight-color: transparent; }
+  body {
+    background-color: #FAF6EF;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(17,20,42,0.06) 1px, transparent 0);
+    background-size: 26px 26px;
+    color: #11142A;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .eyebrow {
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-size: 0.72rem;
+  }
+
+  .card-shadow {
+    box-shadow: 0 2px 0 rgba(17,20,42,0.05), 0 18px 40px -20px rgba(17,20,42,0.25);
+  }
+
+  .float-slow { animation: floaty 7s ease-in-out infinite; }
+  .float-med  { animation: floaty 5.5s ease-in-out infinite; }
+  .float-fast { animation: floaty 4.2s ease-in-out infinite; }
+  @keyframes floaty {
+    0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+    50% { transform: translateY(-14px) rotate(var(--rot, 0deg)); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.7s cubic-bezier(.2,.7,.2,1), transform 0.7s cubic-bezier(.2,.7,.2,1);
+  }
+  .reveal.in {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .hover-lift { transition: transform 0.35s cubic-bezier(.2,.7,.2,1), box-shadow 0.35s ease; }
+  .hover-lift:hover { transform: translateY(-6px); box-shadow: 0 22px 50px -20px rgba(17,20,42,0.35); }
+
+  .underline-grow { position: relative; }
+  .underline-grow::after {
+    content: '';
+    position: absolute; left: 0; bottom: -3px;
+    width: 0; height: 2px; background: currentColor;
+    transition: width 0.3s ease;
+  }
+  .underline-grow:hover::after { width: 100%; }
+
+  .quiz-btn { transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease; }
+  .quiz-btn:active { transform: scale(0.97); }
+
+  .checker-tab { transition: color .2s ease, background-color .2s ease; }
+  .checker-tab.active { background-color: #11142A; color: #FAF6EF; }
+  .dropzone { border: 1.5px dashed #C9C3B7; transition: border-color .2s ease, background-color .2s ease; }
+  .dropzone.dragover, .dropzone:hover { border-color: #2E5CFF; background-color: rgba(46,92,255,.05); }
+
+  .numeral {
+    font-family: 'Space Mono', monospace;
+    -webkit-text-stroke: 1.5px #11142A;
+    color: transparent;
+  }
+
+  ::selection { background: #FFC94A; color: #11142A; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .float-slow, .float-med, .float-fast { animation: none; }
+    .reveal { transition: none; opacity: 1; transform: none; }
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 26s linear infinite;
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  .report-fab { box-shadow: 0 12px 28px rgba(17,20,42,.25); }
+  .report-modal { background: rgba(17,20,42,.48); }
+  .report-modal-panel { animation: modalIn .2s ease-out; }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(12px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+</style>
+</head>
+
+<body class="antialiased">
+
+<!-- ============ NAVBAR ============ -->
+<header class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-5xl">
+  <nav class="flex items-center justify-between bg-cream/90 backdrop-blur-md border border-line rounded-full pl-5 pr-2.5 py-2.5 card-shadow">
+    <a href="#top" class="flex items-center gap-2 font-extrabold text-lg tracking-tight">
+      <span class="w-7 h-7 rounded-lg bg-ink flex items-center justify-center">
+        <i data-lucide="search-check" class="w-4 h-4 text-cream"></i>
+      </span>
+      SusCheck
+    </a>
+
+    <div class="hidden md:flex items-center gap-7 text-sm font-medium text-inkfaint">
+      <a href="#hero" class="underline-grow">Beranda</a>
+      <a href="#checker-info" class="underline-grow">Cek Info</a>
+      <a href="#ramai" class="underline-grow">Hoaks</a>
+      <a href="#modus" class="underline-grow">Penipuan</a>
+      <a href="#tiga-detik" class="underline-grow">Tips Aman</a>
+      <a href="suscheck-laporan.html" class="underline-grow">FAC</a>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="#checker-info" class="hidden sm:inline-flex items-center gap-1.5 bg-ink text-cream text-sm font-semibold px-4 py-2.5 rounded-full hover:bg-blue transition-colors">
+        Cek Sekarang <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+      </a>
+      <button id="menuBtn" class="md:hidden w-10 h-10 flex items-center justify-center rounded-full border border-line">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </nav>
+
+  <!-- mobile menu -->
+  <div id="mobileMenu" class="hidden md:hidden mt-2 bg-cream border border-line rounded-2xl p-4 card-shadow flex flex-col gap-3 text-sm font-medium">
+    <a href="#hero">Beranda</a>
+    <a href="#checker-info">Cek Info</a>
+    <a href="#ramai">Hoaks</a>
+    <a href="#modus">Penipuan</a>
+    <a href="#tiga-detik">Tips Aman</a>
+    <a href="suscheck-laporan.html">FAC / Laporan Komunitas</a>
+    <a href="#checker-info" class="bg-ink text-cream text-center font-semibold px-4 py-2.5 rounded-full">Cek Sekarang →</a>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section id="hero" class="relative overflow-hidden pt-40 pb-28 px-5 md:px-10">
+  <div id="top"></div>
+
+  <!-- floating alert cards, desktop only -->
+  <div class="hidden lg:block absolute top-36 left-6 w-56 bg-white border border-line rounded-2xl p-4 card-shadow float-slow" style="--rot:-4deg">
+    <div class="flex items-center gap-2 mb-1.5">
+      <span class="w-2 h-2 rounded-full bg-coral"></span>
+      <span class="eyebrow text-coral">Scam Alert</span>
+    </div>
+    <p class="text-sm font-semibold leading-snug">Link mencurigakan terdeteksi</p>
+  </div>
+
+  <div class="hidden lg:block absolute top-16 right-10 w-52 bg-white border border-line rounded-2xl p-4 card-shadow float-med" style="--rot:3deg">
+    <div class="flex items-center gap-2 mb-1.5">
+      <span class="w-2 h-2 rounded-full bg-lime"></span>
+      <span class="eyebrow text-lime">Terverifikasi</span>
+    </div>
+    <p class="text-sm font-semibold leading-snug">Sumber informasi dapat dipercaya</p>
+  </div>
+
+  <div class="hidden lg:block absolute bottom-8 right-24 w-52 bg-white border border-line rounded-2xl p-4 card-shadow float-fast" style="--rot:-2deg">
+    <div class="flex items-center gap-2 mb-1.5">
+      <span class="w-2 h-2 rounded-full bg-yolk"></span>
+      <span class="eyebrow" style="color:#B8860B">Hoaks?</span>
+    </div>
+    <p class="text-sm font-semibold leading-snug">Informasi tidak ditemukan pada sumber resmi</p>
+  </div>
+
+  <div class="max-w-4xl mx-auto text-center reveal">
+    <div class="eyebrow inline-flex items-center gap-2 text-inkfaint mb-6 border border-line rounded-full px-3 py-1.5 bg-white/70">
+      <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+      Platform cek fakta &amp; anti-scam
+    </div>
+
+    <h1 class="font-display font-extrabold tracking-tight leading-[0.98] text-[13vw] sm:text-6xl md:text-7xl lg:text-[5.5rem]">
+      Kelihatannya legit.<br>
+      <span class="text-blue">Tapi beneran?</span>
+    </h1>
+
+    <p class="mt-7 text-base md:text-lg text-inkfaint max-w-xl mx-auto leading-relaxed">
+      Temukan hoaks, kenali modus penipuan, dan cek informasi mencurigakan sebelum kamu ikut percaya atau tertipu.
+    </p>
+
+    <div class="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3">
+      <a href="#checker-info" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-blue text-white font-semibold px-7 py-3.5 rounded-full hover:bg-ink transition-colors">
+        Cek Sekarang <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </a>
+      <a href="#ramai" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-ink/15 font-semibold px-7 py-3.5 rounded-full hover:bg-white transition-colors">
+        Lihat Hoaks Terbaru
+      </a>
+    </div>
+  </div>
+
+  <!-- main checker card -->
+  <div id="checker-info" class="relative max-w-xl mx-auto mt-16 reveal">
+    <div class="bg-white border border-line rounded-xl2 p-6 md:p-8 card-shadow">
+      <p class="font-bold text-lg mb-1">Apa yang mau kamu cek?</p>
+      <p class="text-sm text-inkfaint mb-4">Kirim link, pesan, atau screenshot informasi mencurigakan.</p>
+      <div class="flex gap-2 p-1 bg-cream rounded-full mb-4" role="tablist" aria-label="Jenis input">
+        <button type="button" class="checker-tab active flex-1 inline-flex items-center justify-center gap-1.5 text-sm font-semibold py-2 rounded-full" data-checker-tab="text" role="tab" aria-selected="true">
+          <i data-lucide="align-left" class="w-4 h-4"></i> Teks / Link
+        </button>
+        <button type="button" class="checker-tab flex-1 inline-flex items-center justify-center gap-1.5 text-sm font-semibold py-2 rounded-full" data-checker-tab="image" role="tab" aria-selected="false">
+          <i data-lucide="image" class="w-4 h-4"></i> Foto
+        </button>
+      </div>
+
+      <form id="checkerForm">
+        <div id="textPanel" data-checker-panel="text" role="tabpanel">
+          <textarea id="textInput" rows="3" placeholder="Tempel link atau pesan mencurigakan di sini..." class="w-full resize-y bg-cream border border-line rounded-2xl px-5 py-3 text-sm outline-none focus:ring-2 focus:ring-blue/40"></textarea>
+        </div>
+        <div id="imagePanel" data-checker-panel="image" class="hidden" role="tabpanel">
+          <label for="imageInput" id="dropzone" class="dropzone flex flex-col items-center justify-center text-center rounded-2xl px-5 py-7 cursor-pointer">
+            <i data-lucide="upload-cloud" class="w-8 h-8 text-blue mb-2"></i>
+            <span class="font-semibold text-sm">Pilih foto atau tarik ke sini</span>
+            <span class="text-xs text-inkfaint mt-1">PNG, JPG, atau WEBP, maksimal 5 MB</span>
+            <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" />
+          </label>
+          <div id="imagePreview" class="hidden mt-3 items-center gap-3 bg-cream rounded-xl p-2">
+            <img id="previewImage" class="w-14 h-14 object-cover rounded-lg" alt="Pratinjau foto yang dipilih" />
+            <div class="min-w-0">
+              <p id="imageName" class="text-sm font-semibold truncate"></p>
+              <p id="imageSize" class="text-xs text-inkfaint"></p>
+            </div>
+            <button id="removeImage" type="button" class="ml-auto p-2 text-inkfaint hover:text-coral" aria-label="Hapus foto" title="Hapus foto">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="mt-3 w-full inline-flex items-center justify-center gap-2 bg-ink text-cream font-semibold px-6 py-3 rounded-full hover:bg-blue transition-colors whitespace-nowrap">
+          <i data-lucide="search" class="w-4 h-4"></i> Cek Sekarang
+        </button>
+      </form>
+      <p id="checkerFeedback" class="hidden text-sm font-semibold mt-3" role="status"></p>
+      <p class="eyebrow text-inkfaint/70 mt-4">Kirimanmu akan masuk antrean admin dan tampil setelah diverifikasi.</p>
+    </div>
+  </div>
+</section>
+
+<!-- marquee strip -->
+<div class="border-y border-line bg-ink text-cream overflow-hidden py-3">
+  <div class="marquee-track eyebrow text-[0.7rem] gap-10">
+    <div class="flex items-center gap-10 pr-10">
+      <span>Cek dulu sebelum share</span><span>•</span>
+      <span>Jangan langsung percaya</span><span>•</span>
+      <span>Kok kayaknya sus?</span><span>•</span>
+      <span>Kelihatannya legit. Tapi beneran?</span><span>•</span>
+      <span>Cek dulu sebelum share</span><span>•</span>
+      <span>Jangan langsung percaya</span><span>•</span>
+      <span>Kok kayaknya sus?</span><span>•</span>
+      <span>Kelihatannya legit. Tapi beneran?</span><span>•</span>
+    </div>
+    <div class="flex items-center gap-10 pr-10" aria-hidden="true">
+      <span>Cek dulu sebelum share</span><span>•</span>
+      <span>Jangan langsung percaya</span><span>•</span>
+      <span>Kok kayaknya sus?</span><span>•</span>
+      <span>Kelihatannya legit. Tapi beneran?</span><span>•</span>
+      <span>Cek dulu sebelum share</span><span>•</span>
+      <span>Jangan langsung percaya</span><span>•</span>
+      <span>Kok kayaknya sus?</span><span>•</span>
+      <span>Kelihatannya legit. Tapi beneran?</span><span>•</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ LAGI RAMAI ============ -->
+<section id="ramai" class="px-5 md:px-10 py-24 max-w-6xl mx-auto">
+  <div class="reveal mb-12 max-w-xl">
+    <h2 class="font-display font-extrabold text-4xl md:text-5xl leading-[1.02]">Lagi ramai?<br>Jangan langsung ikut rame.</h2>
+    <p class="mt-4 text-inkfaint">Cari tahu mana informasi yang benar, mana yang menyesatkan, dan mana yang sebaiknya kamu hindari.</p>
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-5">
+    <div class="reveal hover-lift bg-white border border-line rounded-xl2 p-6 flex flex-col justify-between min-h-[230px]">
+      <div>
+        <span class="eyebrow text-inkfaint">Hoaks</span>
+        <p class="font-bold text-lg mt-2 leading-snug">"Pesan berantai ini bilang akunmu bakal diblokir?"</p>
+      </div>
+      <div>
+        <span class="inline-flex items-center gap-1.5 text-coral text-xs font-bold mb-3"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> TERINDIKASI HOAKS</span>
+        <a href="#" class="flex items-center gap-1.5 text-sm font-semibold underline-grow w-fit">Lihat Faktanya <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></a>
+      </div>
+    </div>
+
+    <div class="reveal hover-lift bg-white border border-line rounded-xl2 p-6 flex flex-col justify-between min-h-[230px]" style="transition-delay:.08s">
+      <div>
+        <span class="eyebrow text-inkfaint">Penipuan</span>
+        <p class="font-bold text-lg mt-2 leading-snug">"Dapat DM hadiah jutaan rupiah dari akun random?"</p>
+      </div>
+      <div>
+        <span class="inline-flex items-center gap-1.5 text-yolk-800 text-xs font-bold mb-3" style="color:#B8860B"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> POTENSI SCAM</span>
+        <a href="#" class="flex items-center gap-1.5 text-sm font-semibold underline-grow w-fit">Kenali Modusnya <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></a>
+      </div>
+    </div>
+
+    <div class="reveal hover-lift bg-white border border-line rounded-xl2 p-6 flex flex-col justify-between min-h-[230px]" style="transition-delay:.16s">
+      <div>
+        <span class="eyebrow text-inkfaint">Phishing</span>
+        <p class="font-bold text-lg mt-2 leading-snug">"Link login ini benar-benar dari platform resminya?"</p>
+      </div>
+      <div>
+        <span class="inline-flex items-center gap-1.5 text-coral text-xs font-bold mb-3"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> MENCURIGAKAN</span>
+        <a href="#" class="flex items-center gap-1.5 text-sm font-semibold underline-grow w-fit">Cek Sekarang <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ KENAPA SUSCHECK ============ -->
+<section class="px-5 md:px-10 py-24 bg-white border-y border-line">
+  <div class="max-w-6xl mx-auto">
+    <h2 class="reveal font-display font-extrabold text-4xl md:text-5xl leading-[1.02] max-w-lg mb-14">Biar nggak cuma percaya kata orang.</h2>
+
+    <div class="grid md:grid-cols-2 gap-5">
+      <div class="reveal hover-lift border border-line rounded-xl2 p-7">
+        <span class="numeral text-5xl font-extrabold">01</span>
+        <p class="font-bold text-xl mt-4 mb-2">Cek Hoaks</p>
+        <p class="text-inkfaint text-sm leading-relaxed">Cari tahu apakah informasi yang viral punya dasar yang jelas atau cuma kabar yang dipelintir.</p>
+      </div>
+      <div class="reveal hover-lift border border-line rounded-xl2 p-7" style="transition-delay:.08s">
+        <span class="numeral text-5xl font-extrabold">02</span>
+        <p class="font-bold text-xl mt-4 mb-2">Kenali Scam</p>
+        <p class="text-inkfaint text-sm leading-relaxed">Pelajari modus penipuan yang sering muncul di chat, marketplace, media sosial, dan email.</p>
+      </div>
+      <div class="reveal hover-lift border border-line rounded-xl2 p-7" style="transition-delay:.16s">
+        <span class="numeral text-5xl font-extrabold">03</span>
+        <p class="font-bold text-xl mt-4 mb-2">Cek Sumber</p>
+        <p class="text-inkfaint text-sm leading-relaxed">Lihat apakah informasi berasal dari sumber yang jelas dan dapat dipercaya.</p>
+      </div>
+      <div class="reveal hover-lift border border-line rounded-xl2 p-7" style="transition-delay:.24s">
+        <span class="numeral text-5xl font-extrabold">04</span>
+        <p class="font-bold text-xl mt-4 mb-2">Belajar Deteksi</p>
+        <p class="text-inkfaint text-sm leading-relaxed">Pelajari tanda-tanda informasi mencurigakan supaya makin susah dibohongi.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SUS ATAU AMAN QUIZ (signature) ============ -->
+<section class="relative px-5 md:px-10 py-28 overflow-hidden">
+  <div class="max-w-2xl mx-auto text-center reveal mb-12">
+    <h2 class="font-display font-extrabold text-4xl md:text-5xl leading-[1.02]">Kelihatan normal.<br>Tapi kamu yakin?</h2>
+    <p class="mt-4 text-inkfaint">Coba tebak dulu sebelum tahu jawabannya.</p>
+  </div>
+
+  <div class="max-w-md mx-auto reveal">
+    <div class="bg-white border border-line rounded-xl2 p-6 card-shadow relative">
+      <span class="eyebrow text-inkfaint/60 absolute top-5 right-6">Pesan masuk</span>
+      <div class="text-5xl mb-3">🎉</div>
+      <p class="font-bold text-lg leading-snug mb-1">SELAMAT! Kamu terpilih mendapatkan hadiah Rp10.000.000!</p>
+      <p class="text-sm text-inkfaint leading-relaxed mb-3">Klik link di bawah dalam 10 menit untuk mengambil hadiahmu.</p>
+      <div class="font-mono text-sm text-blue bg-blue/5 border border-blue/20 rounded-lg px-3 py-2 inline-block">claim-hadiah-gratis.com</div>
+
+      <div class="mt-6 pt-6 border-t border-line">
+        <p class="font-semibold mb-3 text-center">Menurut kamu, ini aman atau sus?</p>
+        <div class="flex gap-3 justify-center">
+          <button data-choice="aman" class="quiz-btn flex-1 border-2 border-lime text-lime font-bold py-3 rounded-full hover:bg-lime hover:text-white">AMAN</button>
+          <button data-choice="sus" class="quiz-btn flex-1 border-2 border-coral text-coral font-bold py-3 rounded-full hover:bg-coral hover:text-white">SUS 🚩</button>
+        </div>
+      </div>
+
+      <div id="quizResult" class="hidden mt-5 pt-5 border-t border-line text-left">
+        <p id="quizVerdict" class="font-extrabold text-lg mb-2"></p>
+        <p class="text-sm font-semibold text-inkfaint mb-2">Kenapa?</p>
+        <ul class="text-sm text-inkfaint space-y-1.5 mb-3">
+          <li class="flex gap-2"><i data-lucide="circle-x" class="w-4 h-4 text-coral shrink-0 mt-0.5"></i> Meminta pengguna bertindak cepat</li>
+          <li class="flex gap-2"><i data-lucide="circle-x" class="w-4 h-4 text-coral shrink-0 mt-0.5"></i> Menawarkan hadiah terlalu besar</li>
+          <li class="flex gap-2"><i data-lucide="circle-x" class="w-4 h-4 text-coral shrink-0 mt-0.5"></i> Menggunakan link mencurigakan</li>
+          <li class="flex gap-2"><i data-lucide="circle-x" class="w-4 h-4 text-coral shrink-0 mt-0.5"></i> Tidak ada informasi resmi</li>
+          <li class="flex gap-2"><i data-lucide="circle-x" class="w-4 h-4 text-coral shrink-0 mt-0.5"></i> Menggunakan tekanan psikologis</li>
+        </ul>
+        <p class="text-sm bg-cream rounded-lg px-3 py-2.5 font-medium">Nah, pola seperti ini sering dipakai dalam penipuan online.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ KENALI MODUSNYA ============ -->
+<section id="modus" class="px-5 md:px-10 py-24 bg-white border-y border-line">
+  <div class="max-w-6xl mx-auto">
+    <h2 class="reveal font-display font-extrabold text-4xl md:text-5xl leading-[1.02] max-w-xl mb-14">Scam nggak selalu kelihatan seperti scam.</h2>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- cards -->
+      <div class="reveal hover-lift border border-line rounded-2xl p-5 bg-cream">
+        <i data-lucide="gift" class="w-6 h-6 mb-3 text-coral"></i>
+        <p class="font-bold mb-1">Fake Giveaway</p>
+        <p class="text-xs text-inkfaint leading-relaxed">Hadiah besar, syarat kecil — dan ujungnya minta data pribadi.</p>
+      </div>
+      <div class="reveal hover-lift border border-line rounded-2xl p-5 bg-cream" style="transition-delay:.05s">
+        <i data-lucide="fish" class="w-6 h-6 mb-3 text-coral"></i>
+        <p class="font-bold mb-1">Phishing</p>
+        <p class="text-xs text-inkfaint leading-relaxed">Halaman login palsu yang mirip banget sama yang asli.</p>
+      </div>
+      <div class="reveal hover-lift border border-line rounded-2xl p-5 bg-cream" style="transition-delay:.1s">
+        <i data-lucide="briefcase" class="w-6 h-6 mb-3 text-yolk-800" style="color:#B8860B"></i>
+        <p class="font-bold mb-1">Lowongan Kerja Palsu</p>
+        <p class="text-xs text-inkfaint leading-relaxed">Gaji tinggi, kerja santai, tapi diminta bayar dulu.</p>
+      </div>
+      <div class="reveal hover-lift border border-line rounded-2xl p-5 bg-cream" style="transition-delay:.15s">
+        <i data-lucide="trending-up" class="w-6 h-6 mb-3 text-coral"></i>
+        <p class="font-bold mb-1">Investasi Bodong</p>
+        <p class="text-xs text-inkfaint leading-relaxed">Untung besar tanpa risiko itu nggak pernah beneran ada.</p>
+      </div>
+      <div class="reveal hover-lift border border-line rounded-2xl p-5 bg-cream" style="transition-delay:.2s">
+        <i data-lucide="mail" class="w-6 h-6 mb-3 text-yolk-800" style="color:#B8860B"></i>
+        <p class="font-bold mb-1">Undangan Digital Palsu</p>
+        <p class="text-xs text-inkfaint leading-relaxed">File undangan .apk yang sebenarnya malware.</p>
+      </div>
+      <div class="reveal hover-lift border border-line rounded-2xl p-5 bg-cream" style="transition-delay:.25s">
+        <i data-lucide="shopping-bag" class="w-6 h-6 mb-3 text-coral"></i>
+        <p class="font-bold mb-1">Marketplace Scam</p>
+        <p class="text-xs text-inkfaint leading-relaxed">Barang murah banget, transfer duluan, barang nggak pernah datang.</p>
+      </div>
+      <div class="reveal hover-lift border border-line rounded-2xl p-5 bg-cream" style="transition-delay:.3s">
+        <i data-lucide="user-x" class="w-6 h-6 mb-3 text-coral"></i>
+        <p class="font-bold mb-1">Account Takeover</p>
+        <p class="text-xs text-inkfaint leading-relaxed">Kode OTP diminta atas nama "verifikasi", padahal buat ambil alih akun.</p>
+      </div>
+      <div class="reveal hover-lift border border-line rounded-2xl p-5 bg-cream" style="transition-delay:.35s">
+        <i data-lucide="link-2" class="w-6 h-6 mb-3 text-yolk-800" style="color:#B8860B"></i>
+        <p class="font-bold mb-1">Link Palsu</p>
+        <p class="text-xs text-inkfaint leading-relaxed">Domain mirip-mirip yang gampang bikin salah klik.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3 DETIK SEBELUM SHARE ============ -->
+<section id="tiga-detik" class="px-5 md:px-10 py-28 bg-ink text-cream">
+  <div class="max-w-5xl mx-auto">
+    <h2 class="reveal font-display font-extrabold text-4xl md:text-5xl leading-[1.02] mb-16">Kasih 3 detik sebelum pencet Share.</h2>
+
+    <div class="grid md:grid-cols-3 gap-8">
+      <div class="reveal">
+        <span class="font-mono text-6xl font-bold text-blue">01</span>
+        <p class="font-bold text-lg mt-4 mb-1">STOP</p>
+        <p class="text-cream/60 text-sm">Jangan langsung percaya.</p>
+      </div>
+      <div class="reveal" style="transition-delay:.1s">
+        <span class="font-mono text-6xl font-bold text-lime">02</span>
+        <p class="font-bold text-lg mt-4 mb-1">CHECK</p>
+        <p class="text-cream/60 text-sm">Cek sumber, tanggal, konteks, dan bukti.</p>
+      </div>
+      <div class="reveal" style="transition-delay:.2s">
+        <span class="font-mono text-6xl font-bold text-yolk">03</span>
+        <p class="font-bold text-lg mt-4 mb-1">THINK</p>
+        <p class="text-cream/60 text-sm">Kalau masih ragu, jangan ikut menyebarkan.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CHECK RESULT PREVIEW ============ -->
+<section class="px-5 md:px-10 py-24 max-w-6xl mx-auto">
+  <div class="grid lg:grid-cols-2 gap-12 items-center">
+    <div class="reveal">
+      <span class="eyebrow text-inkfaint">Contoh tampilan</span>
+      <h2 class="font-display font-extrabold text-4xl md:text-5xl leading-[1.02] mt-3 mb-5">Begini hasil pengecekannya nanti.</h2>
+      <p class="text-inkfaint leading-relaxed max-w-md">Setiap link atau pesan yang kamu cek bakal dikasih status jelas, skor kecurigaan, dan alasan di baliknya — bukan cuma "hoaks" atau "aman" doang.</p>
+    </div>
+
+    <div class="reveal bg-white border border-line rounded-xl2 p-6 card-shadow">
+      <p class="eyebrow text-inkfaint mb-4">Hasil Pengecekan</p>
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <p class="text-xs text-inkfaint mb-1">Status</p>
+          <span class="inline-flex items-center gap-1.5 text-coral font-extrabold text-lg"><i data-lucide="alert-triangle" class="w-5 h-5"></i> MENCURIGAKAN</span>
+        </div>
+        <div class="text-right">
+          <p class="font-display font-extrabold text-4xl text-coral">78%</p>
+          <p class="text-xs text-inkfaint">potentially suspicious</p>
+        </div>
+      </div>
+
+      <div class="border-t border-line pt-4">
+        <p class="text-sm font-semibold mb-2">Kenapa?</p>
+        <ul class="text-sm text-inkfaint space-y-1.5">
+          <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-coral shrink-0 mt-0.5"></i> Sumber tidak jelas</li>
+          <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-coral shrink-0 mt-0.5"></i> Menggunakan judul provokatif</li>
+          <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-coral shrink-0 mt-0.5"></i> Tidak ditemukan sumber resmi</li>
+          <li class="flex gap-2"><i data-lucide="check" class="w-4 h-4 text-coral shrink-0 mt-0.5"></i> Meminta pengguna segera bertindak</li>
+        </ul>
+      </div>
+
+      <button class="mt-5 w-full flex items-center justify-center gap-2 bg-ink text-cream font-semibold py-3 rounded-full hover:bg-blue transition-colors">
+        Lihat Penjelasan Lengkap <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </button>
+      <p class="eyebrow text-inkfaint/60 mt-3 text-center leading-relaxed">Hasil ini merupakan panduan awal. Tetap lakukan verifikasi melalui sumber resmi.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STATISTICS ============ -->
+<section class="px-5 md:px-10 py-20 border-y border-line bg-white">
+  <div class="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-10 text-center">
+    <div class="reveal">
+      <p class="font-display font-extrabold text-5xl md:text-6xl text-blue">1.2K+</p>
+      <p class="text-inkfaint text-sm mt-2">informasi diperiksa</p>
+    </div>
+    <div class="reveal" style="transition-delay:.08s">
+      <p class="font-display font-extrabold text-5xl md:text-6xl text-coral">680+</p>
+      <p class="text-inkfaint text-sm mt-2">modus teridentifikasi</p>
+    </div>
+    <div class="reveal" style="transition-delay:.16s">
+      <p class="font-display font-extrabold text-5xl md:text-6xl text-lime">15K+</p>
+      <p class="text-inkfaint text-sm mt-2">orang belajar cek fakta</p>
+    </div>
+  </div>
+  <p class="eyebrow text-center text-inkfaint/50 mt-8">Angka contoh, bukan data riil.</p>
+</section>
+
+<!-- ============ FINAL CTA ============ -->
+<section class="relative px-5 md:px-10 py-28 overflow-hidden text-center">
+  <div class="hidden lg:block absolute top-16 left-16 bg-white border border-line rounded-2xl px-4 py-3 card-shadow float-slow" style="--rot:-3deg">
+    <span class="inline-flex items-center gap-1.5 text-lime text-xs font-bold"><i data-lucide="check-circle" class="w-3.5 h-3.5"></i> AMAN</span>
+  </div>
+  <div class="hidden lg:block absolute bottom-20 right-16 bg-white border border-line rounded-2xl px-4 py-3 card-shadow float-med" style="--rot:4deg">
+    <span class="inline-flex items-center gap-1.5 text-coral text-xs font-bold"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> SUS</span>
+  </div>
+
+  <div class="max-w-2xl mx-auto reveal">
+    <h2 class="font-display font-extrabold text-4xl md:text-6xl leading-[1.02]">Internet bakal terus rame.</h2>
+    <p class="mt-4 text-inkfaint text-lg">Yang penting, kamu nggak gampang kejebak.</p>
+    <a href="#checker-info" class="mt-8 inline-flex items-center gap-2 bg-blue text-white font-semibold px-8 py-4 rounded-full hover:bg-ink transition-colors">
+      Mulai Cek Sekarang <i data-lucide="arrow-right" class="w-4 h-4"></i>
+    </a>
+    <p class="eyebrow text-inkfaint/60 mt-4">Sebelum percaya, cek dulu.</p>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer class="px-5 md:px-10 py-14 bg-ink text-cream">
+  <div class="max-w-6xl mx-auto">
+    <div class="flex flex-col md:flex-row justify-between gap-10 pb-10 border-b border-cream/10">
+      <div>
+        <p class="font-extrabold text-xl mb-2">SusCheck</p>
+        <p class="text-cream/50 text-sm">"Sebelum percaya, cek dulu."</p>
+      </div>
+
+      <div class="flex flex-wrap gap-x-10 gap-y-3 text-sm text-cream/70">
+        <a href="#hero" class="underline-grow">Beranda</a>
+        <a href="#checker-info" class="underline-grow">Cek Info</a>
+        <a href="#ramai" class="underline-grow">Hoaks</a>
+        <a href="#modus" class="underline-grow">Penipuan</a>
+        <a href="#tiga-detik" class="underline-grow">Tips Aman</a>
+        <a href="#" class="underline-grow">Tentang</a>
+      </div>
+
+      <div class="flex gap-4">
+        <a href="#" class="w-9 h-9 rounded-full border border-cream/20 flex items-center justify-center hover:bg-cream/10"><i data-lucide="instagram" class="w-4 h-4"></i></a>
+        <a href="#" class="w-9 h-9 rounded-full border border-cream/20 flex items-center justify-center hover:bg-cream/10"><i data-lucide="music-2" class="w-4 h-4"></i></a>
+        <a href="#" class="w-9 h-9 rounded-full border border-cream/20 flex items-center justify-center hover:bg-cream/10"><i data-lucide="twitter" class="w-4 h-4"></i></a>
+      </div>
+    </div>
+
+    <p class="eyebrow text-cream/40 mt-6 leading-relaxed max-w-2xl">SusCheck merupakan platform edukasi dan pemeriksaan awal informasi. Hasil pengecekan bukan pengganti verifikasi dari sumber resmi.</p>
+  </div>
+</footer>
+
+<!-- ============ COMMUNITY REPORT COMPOSER ============ -->
+<button id="openReportComposer" type="button" class="report-fab fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-blue text-white flex items-center justify-center hover:bg-ink transition-colors" aria-label="Buat laporan komunitas" title="Buat laporan komunitas">
+  <i data-lucide="plus" class="w-7 h-7"></i>
+</button>
+
+<div id="reportComposer" class="report-modal hidden fixed inset-0 z-50 items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="reportComposerTitle">
+  <div class="report-modal-panel bg-white border border-line rounded-xl2 w-full max-w-lg max-h-[90vh] overflow-y-auto card-shadow p-6 md:p-7">
+    <div class="flex items-start justify-between gap-4 mb-5">
+      <div>
+        <p class="eyebrow text-blue mb-1">Laporan Komunitas</p>
+        <h2 id="reportComposerTitle" class="font-display font-extrabold text-2xl">Bagikan yang mencurigakan</h2>
+        <p class="text-sm text-inkfaint mt-1">Kirimanmu akan diperiksa admin sebelum tampil.</p>
+      </div>
+      <button id="closeReportComposer" type="button" class="p-2 text-inkfaint hover:text-ink" aria-label="Tutup composer" title="Tutup composer"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <form id="communityReportForm">
+      <label class="block text-sm font-semibold mb-1" for="communityReportTitle">Judul Laporan</label>
+      <input id="communityReportTitle" required maxlength="180" placeholder="Contoh: Modus tawaran kerja berujung minta modal" class="w-full bg-cream border border-line rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue/40">
+
+      <div class="grid sm:grid-cols-2 gap-3 mt-4">
+        <div>
+          <label class="block text-sm font-semibold mb-1" for="communityReportCategory">Kategori</label>
+          <select id="communityReportCategory" class="w-full bg-cream border border-line rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue/40">
+            <option>Penipuan Online</option><option>Phishing</option><option>Investasi Bodong</option><option>Toko Online Palsu</option><option>Hoaks</option><option>Undian Palsu</option><option>Lainnya</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold mb-1" for="communityReportDate">Tanggal Kejadian</label>
+          <input id="communityReportDate" type="date" required class="w-full bg-cream border border-line rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue/40">
+        </div>
+      </div>
+
+      <label class="block text-sm font-semibold mt-4 mb-1" for="communityReportPlatform">Platform Tempat Kejadian</label>
+      <select id="communityReportPlatform" class="w-full bg-cream border border-line rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue/40">
+        <option>WhatsApp</option><option>Instagram</option><option>Marketplace</option><option>Website</option><option>SMS</option><option>Telegram</option><option>Lainnya</option>
+      </select>
+
+      <label class="block text-sm font-semibold mt-4 mb-1" for="communityReportText">Kronologi / Deskripsi Kejadian</label>
+      <textarea id="communityReportText" required maxlength="5000" rows="5" placeholder="Ceritakan urutan kejadian secara lengkap dan jelas..." class="w-full resize-y bg-cream border border-line rounded-2xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue/40"></textarea>
+
+      <p class="text-sm font-semibold mt-4 mb-2">Informasi Mencurigakan <span class="font-normal text-inkfaint">(opsional)</span></p>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <input id="communitySuspectAccount" placeholder="Nomor rekening" class="w-full bg-cream border border-line rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue/40">
+        <input id="communitySuspectPhone" placeholder="Nomor telepon" class="w-full bg-cream border border-line rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue/40">
+        <input id="communitySuspectUsername" placeholder="Username / nama akun" class="w-full bg-cream border border-line rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue/40">
+        <input id="communitySuspectLink" placeholder="Link" class="w-full bg-cream border border-line rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue/40">
+      </div>
+      <input id="communitySuspectStore" placeholder="Nama toko" class="w-full mt-3 bg-cream border border-line rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue/40">
+
+      <label for="communityReportImage" class="mt-4 flex items-center gap-2 border border-line rounded-xl px-4 py-3 cursor-pointer hover:bg-cream transition-colors text-sm font-semibold">
+        <i data-lucide="image-plus" class="w-5 h-5 text-blue"></i>
+        <span id="communityImageLabel">Tambahkan foto / screenshot</span>
+        <input id="communityReportImage" type="file" accept="image/png,image/jpeg,image/webp" multiple class="sr-only">
+      </label>
+      <p class="text-xs text-inkfaint mt-1">PNG, JPG, atau WEBP, maksimal 5 MB per file.</p>
+      <div id="communityImageMeta" class="hidden text-xs text-inkfaint mt-2"></div>
+      <label class="flex items-start gap-2 mt-4 text-xs text-inkfaint">
+        <input id="communityReportConsent" type="checkbox" required class="mt-0.5">
+        <span>Saya menyatakan laporan ini dibuat dengan jujur dan tidak berisi fitnah atau tuduhan tanpa bukti.</span>
+      </label>
+      <p id="communityReportFeedback" class="hidden text-sm font-semibold mt-3" role="status"></p>
+      <button type="submit" class="mt-5 w-full inline-flex items-center justify-center gap-2 bg-ink text-cream font-semibold px-6 py-3 rounded-full hover:bg-blue transition-colors">
+        <i data-lucide="send" class="w-4 h-4"></i> Kirim ke Admin
+      </button>
+    </form>
+  </div>
+</div>
+
+<script>
+  lucide.createIcons();
+
+  // mobile menu
+  const menuBtn = document.getElementById('menuBtn');
+  const mobileMenu = document.getElementById('mobileMenu');
+  menuBtn.addEventListener('click', () => {
+    mobileMenu.classList.toggle('hidden');
+  });
+  mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.add('hidden')));
+
+  // checker input modes and local image preview
+  const checkerTabs = document.querySelectorAll('[data-checker-tab]');
+  const checkerPanels = document.querySelectorAll('[data-checker-panel]');
+  const checkerForm = document.getElementById('checkerForm');
+  const textInput = document.getElementById('textInput');
+  const imageInput = document.getElementById('imageInput');
+  const dropzone = document.getElementById('dropzone');
+  const imagePreview = document.getElementById('imagePreview');
+  const previewImage = document.getElementById('previewImage');
+  const imageName = document.getElementById('imageName');
+  const imageSize = document.getElementById('imageSize');
+  const checkerFeedback = document.getElementById('checkerFeedback');
+  let checkerMode = 'text';
+
+  function setCheckerMode(mode) {
+    checkerMode = mode;
+    checkerTabs.forEach(tab => {
+      const isActive = tab.dataset.checkerTab === mode;
+      tab.classList.toggle('active', isActive);
+      tab.setAttribute('aria-selected', isActive);
+    });
+    checkerPanels.forEach(panel => panel.classList.toggle('hidden', panel.dataset.checkerPanel !== mode));
+    checkerFeedback.classList.add('hidden');
+  }
+
+  function showImage(file) {
+    if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+      checkerFeedback.textContent = 'Foto harus berupa PNG, JPG, atau WEBP maksimal 5 MB.';
+      checkerFeedback.className = 'text-sm font-semibold mt-3 text-coral';
+      imageInput.value = '';
+      return;
+    }
+    previewImage.src = URL.createObjectURL(file);
+    imageName.textContent = file.name;
+    imageSize.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB`;
+    imagePreview.classList.remove('hidden');
+    imagePreview.classList.add('flex');
+    checkerFeedback.classList.add('hidden');
+  }
+
+  checkerTabs.forEach(tab => tab.addEventListener('click', () => setCheckerMode(tab.dataset.checkerTab)));
+  imageInput.addEventListener('change', () => showImage(imageInput.files[0]));
+  ['dragenter', 'dragover'].forEach(eventName => dropzone.addEventListener(eventName, event => {
+    event.preventDefault();
+    dropzone.classList.add('dragover');
+  }));
+  ['dragleave', 'drop'].forEach(eventName => dropzone.addEventListener(eventName, event => {
+    event.preventDefault();
+    dropzone.classList.remove('dragover');
+  }));
+  dropzone.addEventListener('drop', event => {
+    imageInput.files = event.dataTransfer.files;
+    showImage(imageInput.files[0]);
+  });
+  document.getElementById('removeImage').addEventListener('click', () => {
+    imageInput.value = '';
+    imagePreview.classList.add('hidden');
+    imagePreview.classList.remove('flex');
+    previewImage.removeAttribute('src');
+  });
+  checkerForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const hasText = textInput.value.trim().length > 0;
+    const hasImage = imageInput.files.length > 0;
+    if ((checkerMode === 'text' && !hasText) || (checkerMode === 'image' && !hasImage)) {
+      checkerFeedback.textContent = checkerMode === 'text' ? 'Masukkan teks atau link yang ingin dicek.' : 'Pilih foto terlebih dahulu.';
+      checkerFeedback.className = 'text-sm font-semibold mt-3 text-coral';
+      return;
+    }
+    const submitButton = checkerForm.querySelector('[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<i data-lucide="loader-circle" class="w-4 h-4 animate-spin"></i> Mengirim...';
+    try {
+      let evidence = [];
+      if (checkerMode === 'image') {
+        const file = imageInput.files[0];
+        const data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        evidence = [{ name: file.name, type: file.type, size: file.size, data }];
+      }
+      const story = checkerMode === 'text' ? textInput.value.trim() : 'Pengguna mengirimkan foto/screenshot untuk diperiksa.';
+      const response = await fetch('http://localhost:8000/api/reports', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: checkerMode === 'text' ? textInput.value.trim().slice(0, 180) : `Bukti foto: ${imageName.textContent}`,
+          category: 'Lainnya', story, date: new Date().toISOString().slice(0, 10),
+          platform: 'Lainnya', evidence, suspect: {}
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Kiriman gagal dikirim.');
+      checkerFeedback.textContent = `Kiriman ${result.data.id} sudah masuk antrean admin. Akan tampil setelah diverifikasi.`;
+      checkerFeedback.className = 'text-sm font-semibold mt-3 text-lime';
+      checkerForm.reset();
+      imagePreview.classList.add('hidden');
+      imagePreview.classList.remove('flex');
+      previewImage.removeAttribute('src');
+    } catch (error) {
+      checkerFeedback.textContent = error.message || 'Server SusCheck belum berjalan.';
+      checkerFeedback.className = 'text-sm font-semibold mt-3 text-coral';
+    } finally {
+      submitButton.disabled = false;
+      submitButton.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> Kirim ke Admin';
+      lucide.createIcons();
+    }
+  });
+
+  // Floating community post composer
+  const reportComposer = document.getElementById('reportComposer');
+  const communityReportForm = document.getElementById('communityReportForm');
+  const communityReportTitle = document.getElementById('communityReportTitle');
+  const communityReportText = document.getElementById('communityReportText');
+  const communityReportCategory = document.getElementById('communityReportCategory');
+  const communityReportDate = document.getElementById('communityReportDate');
+  const communityReportPlatform = document.getElementById('communityReportPlatform');
+  const communityReportImage = document.getElementById('communityReportImage');
+  const communityImageLabel = document.getElementById('communityImageLabel');
+  const communityImageMeta = document.getElementById('communityImageMeta');
+  const communityReportFeedback = document.getElementById('communityReportFeedback');
+  document.getElementById('openReportComposer').addEventListener('click', () => {
+    reportComposer.classList.remove('hidden');
+    reportComposer.classList.add('flex');
+    communityReportText.focus();
+  });
+  function closeReportComposer() {
+    reportComposer.classList.add('hidden');
+    reportComposer.classList.remove('flex');
+  }
+  document.getElementById('closeReportComposer').addEventListener('click', closeReportComposer);
+  reportComposer.addEventListener('click', event => { if (event.target === reportComposer) closeReportComposer(); });
+  communityReportImage.addEventListener('change', () => {
+    const files = Array.from(communityReportImage.files);
+    const invalidFile = files.find(file => !file.type.startsWith('image/') || file.size > 5 * 1024 * 1024);
+    if (files.length > 5) {
+      communityReportFeedback.textContent = 'Maksimal 5 foto yang dapat dilampirkan.';
+      communityReportFeedback.className = 'text-sm font-semibold mt-3 text-coral';
+      communityReportImage.value = '';
+      communityImageMeta.classList.add('hidden');
+      return;
+    }
+    if (invalidFile) {
+      communityReportFeedback.textContent = 'Foto harus berupa PNG, JPG, atau WEBP maksimal 5 MB.';
+      communityReportFeedback.className = 'text-sm font-semibold mt-3 text-coral';
+      communityReportImage.value = '';
+      communityImageMeta.classList.add('hidden');
+      return;
+    }
+    if (!files.length) return;
+    communityImageLabel.textContent = files.length === 1 ? files[0].name : `${files.length} foto dipilih`;
+    communityImageMeta.textContent = `${(files.reduce((total, file) => total + file.size, 0) / 1024 / 1024).toFixed(2)} MB siap dilampirkan`;
+    communityImageMeta.classList.remove('hidden');
+    communityReportFeedback.classList.add('hidden');
+  });
+  communityReportForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submitButton = communityReportForm.querySelector('[type="submit"]');
+    const files = Array.from(communityReportImage.files);
+    submitButton.disabled = true;
+    submitButton.textContent = 'Mengirim...';
+    try {
+      const evidence = await Promise.all(files.map(file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({ name: file.name, type: file.type, size: file.size, data: reader.result });
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      })));
+      const story = communityReportText.value.trim();
+      const response = await fetch('http://localhost:8000/api/reports', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: communityReportTitle.value.trim(), category: communityReportCategory.value, story,
+          date: communityReportDate.value, platform: communityReportPlatform.value, evidence,
+          suspect: {
+            account: document.getElementById('communitySuspectAccount').value || '-',
+            phone: document.getElementById('communitySuspectPhone').value || '-',
+            username: document.getElementById('communitySuspectUsername').value || '-',
+            link: document.getElementById('communitySuspectLink').value || '-',
+            store: document.getElementById('communitySuspectStore').value || '-'
+          }
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Laporan gagal dikirim.');
+      communityReportFeedback.textContent = `Laporan ${result.data.id} terkirim dan menunggu pemeriksaan admin.`;
+      communityReportFeedback.className = 'text-sm font-semibold mt-3 text-lime';
+      communityReportForm.reset();
+      communityImageLabel.textContent = 'Tambahkan foto / screenshot';
+      communityImageMeta.classList.add('hidden');
+    } catch (error) {
+      communityReportFeedback.textContent = error.message || 'Server SusCheck belum berjalan.';
+      communityReportFeedback.className = 'text-sm font-semibold mt-3 text-coral';
+    } finally {
+      submitButton.disabled = false;
+      submitButton.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> Kirim ke Admin';
+      lucide.createIcons();
+    }
+  });
+
+  // scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  revealEls.forEach(el => io.observe(el));
+
+  // sus/aman quiz
+  const quizButtons = document.querySelectorAll('[data-choice]');
+  const quizResult = document.getElementById('quizResult');
+  const quizVerdict = document.getElementById('quizVerdict');
+  quizButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      quizResult.classList.remove('hidden');
+      if (btn.dataset.choice === 'sus') {
+        quizVerdict.textContent = '🚩 Bener, ini SUS BANGET.';
+        quizVerdict.className = 'font-extrabold text-lg mb-2 text-coral';
+      } else {
+        quizVerdict.textContent = '🚩 Hati-hati, ini sebenarnya SUS BANGET.';
+        quizVerdict.className = 'font-extrabold text-lg mb-2 text-coral';
+      }
+      quizResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  });
+</script>
+
+</body>
+</html>
